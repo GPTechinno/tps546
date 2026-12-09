@@ -58,7 +58,7 @@ async fn example<B: embedded_hal_async::i2c::I2c>(bus: B) {
 
 ## Minimum Supported Rust Version
 
-This crate requires **Rust 1.85.1** or later (edition 2024).
+This crate requires **Rust 1.87** or later (heapless 0.9).
 
 ## License
 

@@ -2,7 +2,7 @@
 name = "tps546"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85.1"
+rust-version = "1.87"
 description = "Async, no_std driver for the TPS546D24A stackable PMBus buck converter"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/GPTechinno/tps546"

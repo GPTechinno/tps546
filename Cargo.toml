@@ -14,5 +14,5 @@ categories = ["embedded", "no-std", "hardware-support"]
 [dependencies]
 bitflags = "2"
 embedded-hal-async = "1.0"
-heapless = "0.8"
-pmbus-adapter = "0.1"
+heapless = "0.9"
+pmbus-adapter = { git = "https://github.com/GPTechinno/pmbus-adapter", branch = "heapless-0.9" }

@@ -240,13 +240,21 @@ impl<BUS: I2c + 'static> Tps546<BUS> {
             .await
     }
 
+    /// VOUT_TRIM, a two's complement value at VOUT_MODE's exponent.
     pub async fn get_vout_trim(&mut self) -> Result<f32, BUS::Error> {
-        self.get_ulinear16_word(PmbusAdaptor::get_vout_trim).await
+        let raw = self.pmbus.get_vout_trim(self.addr).await? as i16;
+        let magnitude = ULinear16::from_raw(raw.unsigned_abs()).to_f32(self.vout_exponent);
+        Ok(if raw < 0 { -magnitude } else { magnitude })
     }
 
     pub async fn set_vout_trim(&mut self, v: f32) -> Result<(), BUS::Error> {
-        self.set_ulinear16_word(v, PmbusAdaptor::set_vout_trim)
-            .await
+        let magnitude = ULinear16::from_f32(v.abs(), self.vout_exponent).map_or(0, ULinear16::raw);
+        let raw = if v < 0.0 {
+            (-i32::from(magnitude.min(0x8000))) as i16 as u16
+        } else {
+            magnitude.min(0x7FFF)
+        };
+        self.pmbus.set_vout_trim(self.addr, raw).await
     }
 
     pub async fn get_vout_max(&mut self) -> Result<f32, BUS::Error> {

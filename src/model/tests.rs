@@ -911,6 +911,27 @@ mod driver {
     }
 
     #[test]
+    fn driver_trims_the_output() {
+        let (shared, mut tps) = setup();
+        shared.advance(3 * NS_PER_MS);
+        block_on(async {
+            tps.init().await.unwrap();
+            tps.set_vout_trim(-0.01).await.unwrap();
+            assert_eq!(tps.inner().get_vout_trim(ADDRESS).await.unwrap(), 0xFFFB);
+            assert!((tps.get_vout_trim().await.unwrap() + 0.00977).abs() < 0.0001);
+        });
+        shared.advance(NS_PER_MS);
+        assert_volts(shared.0.lock().unwrap().output_voltage(), 0.791);
+        block_on(async {
+            tps.set_vout_trim(0.02).await.unwrap();
+            assert!((tps.get_vout_trim().await.unwrap() - 0.01953).abs() < 0.0001);
+        });
+        shared.advance(NS_PER_MS);
+        assert_volts(shared.0.lock().unwrap().output_voltage(), 0.8203);
+        assert_eq!(shared.cml(), 0);
+    }
+
+    #[test]
     fn driver_sets_the_misc_options() {
         let (shared, mut tps) = setup();
         shared.advance(3 * NS_PER_MS);

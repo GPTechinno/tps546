@@ -765,7 +765,7 @@ mod driver {
     use super::*;
     use crate::{
         CompensationConfig, MarginMode, OnOffConfig, Operation, PhaseCount, PowerStageConfig,
-        StackConfig, TelemetryPriority, Tps546 as Driver, Vdd5Voltage,
+        SimulateFaults, StackConfig, TelemetryPriority, Tps546 as Driver, Vdd5Voltage,
     };
     use embassy_futures::block_on;
     use pmbus_adapter::PmbusAdaptor;
@@ -906,6 +906,26 @@ mod driver {
             tps.set_compensation_config(compensation).await.unwrap();
             assert_eq!(tps.get_compensation_config().await.unwrap(), compensation);
         });
+        assert_eq!(shared.cml(), 0);
+    }
+
+    #[test]
+    fn driver_simulates_faults() {
+        let (shared, mut tps) = setup();
+        shared.advance(3 * NS_PER_MS);
+        block_on(async {
+            tps.set_simulate_faults(SimulateFaults::IOUT_OCW | SimulateFaults::VIN_UVW)
+                .await
+                .unwrap();
+            assert_eq!(tps.get_status_iout().await.unwrap().bits(), IOUT_OCW);
+            assert_eq!(tps.get_status_input().await.unwrap().bits(), VIN_UVW);
+            tps.set_simulate_faults(SimulateFaults::VOUT_OVF)
+                .await
+                .unwrap();
+            assert_eq!(tps.get_status_vout().await.unwrap().bits(), VOUT_OVF);
+            assert!(tps.get_simulate_faults().await.unwrap().is_empty());
+        });
+        assert!(!shared.0.lock().unwrap().converting());
         assert_eq!(shared.cml(), 0);
     }
 

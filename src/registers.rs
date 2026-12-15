@@ -398,17 +398,16 @@ bitflags! {
     pub struct SimulateFaults: u16 {
         const FAULT_PERSIST = 1 << 15;
         const TEMP_OTF      = 1 << 14;
-        const VIN_OVF       = 1 << 12;
+        const IOUT_OCF      = 1 << 12;
         const VIN_OFF       = 1 << 11;
-        const VOUT_UVF      = 1 << 10;
-        const VOUT_OVF      = 1 << 9;
-        const IOUT_OCF      = 1 << 8;
+        const VIN_OVF       = 1 << 10;
+        const VOUT_UVF      = 1 << 9;
+        const VOUT_OVF      = 1 << 8;
         const WARN_PERSIST  = 1 << 7;
-        const TEMP_OTW      = 1 << 5;
-        const VIN_UVW       = 1 << 4;
-        const VOUT_UVW      = 1 << 3;
-        const VOUT_OVW      = 1 << 2;
-        const IOUT_OCW      = 1 << 1;
+        const IOUT_OCW      = 1 << 4;
+        const VIN_UVW       = 1 << 3;
+        const VOUT_UVW      = 1 << 1;
+        const VOUT_OVW      = 1 << 0;
     }
 }
 

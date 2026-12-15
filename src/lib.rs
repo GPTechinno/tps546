@@ -647,15 +647,20 @@ impl<BUS: I2c + 'static> Tps546<BUS> {
     // MFR-specific commands
     // -----------------------------------------------------------------------
 
+    /// A block's data, without its byte count, which `raw_block_read` gives first.
+    async fn read_block<const N: usize>(&mut self, cmd: u8) -> Result<[u8; N], BUS::Error> {
+        let data = self.pmbus.raw_block_read(self.addr, cmd).await?;
+        let mut buf = [0u8; N];
+        if let Some((&count, data)) = data.split_first() {
+            let len = usize::from(count).min(data.len()).min(N);
+            buf[..len].copy_from_slice(&data[..len]);
+        }
+        Ok(buf)
+    }
+
     // TelemetryConfig (D0h, block 6B)
     pub async fn get_telemetry_config(&mut self) -> Result<TelemetryConfig, BUS::Error> {
-        let data = self
-            .pmbus
-            .raw_block_read(self.addr, CMD_TELEMETRY_CONFIG)
-            .await?;
-        let mut buf = [0u8; 6];
-        let len = data.len().min(6);
-        buf[..len].copy_from_slice(&data[..len]);
+        let buf = self.read_block(CMD_TELEMETRY_CONFIG).await?;
         Ok(TelemetryConfig::from_bytes(buf))
     }
 
@@ -668,19 +673,13 @@ impl<BUS: I2c + 'static> Tps546<BUS> {
 
     // ReadAll (DAh, block 14B, read-only)
     pub async fn read_all(&mut self) -> Result<ReadAll, BUS::Error> {
-        let data = self.pmbus.raw_block_read(self.addr, CMD_READ_ALL).await?;
-        let mut buf = [0u8; 14];
-        let len = data.len().min(14);
-        buf[..len].copy_from_slice(&data[..len]);
+        let buf = self.read_block(CMD_READ_ALL).await?;
         Ok(ReadAll::from_bytes(buf))
     }
 
     // StatusAll (DBh, block 7B, read-only)
     pub async fn status_all(&mut self) -> Result<StatusAll, BUS::Error> {
-        let data = self.pmbus.raw_block_read(self.addr, CMD_STATUS_ALL).await?;
-        let mut buf = [0u8; 7];
-        let len = data.len().min(7);
-        buf[..len].copy_from_slice(&data[..len]);
+        let buf = self.read_block(CMD_STATUS_ALL).await?;
         Ok(StatusAll::from_bytes(buf))
     }
 
@@ -801,22 +800,12 @@ impl<BUS: I2c + 'static> Tps546<BUS> {
 
     // FusionID1 (FDh, block 6B, read-only)
     pub async fn get_fusion_id1(&mut self) -> Result<[u8; 6], BUS::Error> {
-        let data = self.pmbus.raw_block_read(self.addr, CMD_FUSION_ID1).await?;
-        let mut buf = [0u8; 6];
-        let len = data.len().min(6);
-        buf[..len].copy_from_slice(&data[..len]);
-        Ok(buf)
+        self.read_block(CMD_FUSION_ID1).await
     }
 
     // CompensationConfig (B1h, block 5B)
     pub async fn get_compensation_config(&mut self) -> Result<CompensationConfig, BUS::Error> {
-        let data = self
-            .pmbus
-            .raw_block_read(self.addr, CMD_COMPENSATION_CONFIG)
-            .await?;
-        let mut buf = [0u8; 5];
-        let len = data.len().min(5);
-        buf[..len].copy_from_slice(&data[..len]);
+        let buf = self.read_block(CMD_COMPENSATION_CONFIG).await?;
         Ok(CompensationConfig::from_bytes(buf))
     }
 

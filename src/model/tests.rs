@@ -763,7 +763,9 @@ fn stacked_overcurrent_limits_are_shared() {
 
 mod driver {
     use super::*;
-    use crate::{OnOffConfig, Operation, PhaseCount, StackConfig, Tps546 as Driver};
+    use crate::{
+        CompensationConfig, OnOffConfig, Operation, PhaseCount, StackConfig, Tps546 as Driver,
+    };
     use embassy_futures::block_on;
     use pmbus_adapter::PmbusAdaptor;
     use smbus_adapter::SmbusAdaptor;
@@ -877,6 +879,33 @@ mod driver {
         });
         // The condition is still there.
         assert!(shared.0.lock().unwrap().smbalert());
+    }
+
+    #[test]
+    fn driver_reads_the_blocks() {
+        let (shared, mut tps) = setup();
+        shared.advance(3 * NS_PER_MS);
+        shared.0.lock().unwrap().set_load_current(20.0);
+        shared.0.lock().unwrap().set_temperature(130.0);
+        block_on(async {
+            let all = tps.read_all().await.unwrap();
+            assert_eq!(all.status_word, 0x0205);
+            assert_eq!(all.vout_raw, 0x019A);
+            assert_eq!(all.iout_f32(), 20.0);
+            assert_eq!(all.temperature_f32(), 130.0);
+            assert_eq!(all.vin_f32(), 12.0);
+            let status = tps.status_all().await.unwrap();
+            assert_eq!(status.temperature, OTW);
+            assert_eq!(status.other, FIRST_TO_ALERT);
+            assert_eq!(status.vout, 0);
+            assert_eq!(tps.get_fusion_id1().await.unwrap(), *b"TILOCK");
+            let compensation = tps.get_compensation_config().await.unwrap();
+            assert_eq!(compensation.to_bytes(), COMPENSATION_DEFAULT);
+            let compensation = CompensationConfig::from_bytes([0x21, 0x17, 0xC1, 0x1C, 0x05]);
+            tps.set_compensation_config(compensation).await.unwrap();
+            assert_eq!(tps.get_compensation_config().await.unwrap(), compensation);
+        });
+        assert_eq!(shared.cml(), 0);
     }
 
     #[test]

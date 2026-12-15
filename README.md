@@ -31,7 +31,7 @@ Add the crate to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-tps546 = "0.1"
+tps546 = "0.2"
 ```
 
 ```rust,no_run

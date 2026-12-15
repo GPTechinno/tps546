@@ -764,8 +764,9 @@ fn stacked_overcurrent_limits_are_shared() {
 mod driver {
     use super::*;
     use crate::{
-        CompensationConfig, MarginMode, OnOffConfig, Operation, PhaseCount, PowerStageConfig,
-        SimulateFaults, StackConfig, TelemetryPriority, Tps546 as Driver, Vdd5Voltage,
+        CompensationConfig, MarginMode, MiscOptions, OnOffConfig, Operation, PhaseCount,
+        PowerStageConfig, SimulateFaults, StackConfig, TelemetryPriority, Tps546 as Driver,
+        Vdd5Voltage,
     };
     use embassy_futures::block_on;
     use pmbus_adapter::PmbusAdaptor;
@@ -905,6 +906,32 @@ mod driver {
             let compensation = CompensationConfig::from_bytes([0x21, 0x17, 0xC1, 0x1C, 0x05]);
             tps.set_compensation_config(compensation).await.unwrap();
             assert_eq!(tps.get_compensation_config().await.unwrap(), compensation);
+        });
+        assert_eq!(shared.cml(), 0);
+    }
+
+    #[test]
+    fn driver_sets_the_misc_options() {
+        let (shared, mut tps) = setup();
+        shared.advance(3 * NS_PER_MS);
+        block_on(async {
+            tps.init().await.unwrap();
+            let mut options = tps.get_misc_options().await.unwrap();
+            assert_eq!(options, MiscOptions::from_raw(0));
+            options.reset_vout_on_shutdown = true;
+            tps.set_misc_options(options).await.unwrap();
+            tps.set_vout_command(1.0).await.unwrap();
+        });
+        shared.0.lock().unwrap().set_control(false);
+        block_on(async {
+            assert!((tps.get_vout_command().await.unwrap() - 0.8008).abs() < 0.001);
+            assert_eq!(
+                tps.inner()
+                    .raw_read_word(ADDRESS, MISC_OPTIONS)
+                    .await
+                    .unwrap(),
+                RESET_CNT
+            );
         });
         assert_eq!(shared.cml(), 0);
     }

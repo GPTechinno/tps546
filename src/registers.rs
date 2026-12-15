@@ -312,12 +312,19 @@ impl AdcResolution {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MiscOptions {
-    pub pin_detect_stack: bool,
-    pub pin_detect_sync: bool,
-    pub pin_detect_comp: bool,
-    pub pin_detect_address: bool,
-    pub pin_detect_interleave: bool,
-    pub pec: u8,
+    /// Writes without a PEC byte are refused.
+    pub pec_required: bool,
+    /// VOUT_COMMAND goes back to its power-up value on a shutdown by the CONTROL pin or
+    /// OPERATION.
+    pub reset_vout_on_shutdown: bool,
+    /// VOUT_COMMAND goes back to its power-up value on a restart after a fault.
+    pub reset_vout_on_fault_restart: bool,
+    /// The PGD/RESET_B pin works as RESET# instead of PGOOD.
+    pub reset_pin: bool,
+    /// The internal pull-up of the PGD/RESET_B pin is disabled when it works as RESET#.
+    pub reset_pullup_disabled: bool,
+    /// The fault counter goes back to 0 on a switching cycle without a fault, instead of
+    /// counting down.
     pub fault_counter_reset: bool,
     pub adc_resolution: AdcResolution,
 }
@@ -325,24 +332,22 @@ pub struct MiscOptions {
 impl MiscOptions {
     pub fn from_raw(raw: u16) -> Self {
         Self {
-            pin_detect_stack: (raw >> 12) & 1 != 0,
-            pin_detect_sync: (raw >> 11) & 1 != 0,
-            pin_detect_comp: (raw >> 9) & 1 != 0,
-            pin_detect_address: (raw >> 8) & 1 != 0,
-            pin_detect_interleave: (raw >> 5) & 1 != 0,
-            pec: ((raw >> 3) & 0x03) as u8,
+            pec_required: (raw >> 15) & 1 != 0,
+            reset_vout_on_shutdown: (raw >> 14) & 1 != 0,
+            reset_vout_on_fault_restart: (raw >> 13) & 1 != 0,
+            reset_pin: (raw >> 12) & 1 != 0,
+            reset_pullup_disabled: (raw >> 3) & 1 != 0,
             fault_counter_reset: (raw >> 2) & 1 != 0,
             adc_resolution: AdcResolution::from_bits((raw & 0x03) as u8),
         }
     }
 
     pub fn to_raw(self) -> u16 {
-        ((self.pin_detect_stack as u16) << 12)
-            | ((self.pin_detect_sync as u16) << 11)
-            | ((self.pin_detect_comp as u16) << 9)
-            | ((self.pin_detect_address as u16) << 8)
-            | ((self.pin_detect_interleave as u16) << 5)
-            | (((self.pec & 0x03) as u16) << 3)
+        ((self.pec_required as u16) << 15)
+            | ((self.reset_vout_on_shutdown as u16) << 14)
+            | ((self.reset_vout_on_fault_restart as u16) << 13)
+            | ((self.reset_pin as u16) << 12)
+            | ((self.reset_pullup_disabled as u16) << 3)
             | ((self.fault_counter_reset as u16) << 2)
             | (self.adc_resolution.to_bits() as u16)
     }
@@ -650,8 +655,18 @@ mod tests {
     fn misc_options_round_trip() {
         let raw = 0x0000u16;
         let opts = MiscOptions::from_raw(raw);
-        assert!(!opts.pin_detect_stack);
-        assert!(!opts.pin_detect_sync);
+        assert!(!opts.pec_required);
+        assert!(!opts.reset_pin);
+        assert_eq!(opts.to_raw(), raw);
+        let raw = 0xF00Eu16;
+        let opts = MiscOptions::from_raw(raw);
+        assert!(opts.pec_required);
+        assert!(opts.reset_vout_on_shutdown);
+        assert!(opts.reset_vout_on_fault_restart);
+        assert!(opts.reset_pin);
+        assert!(opts.reset_pullup_disabled);
+        assert!(opts.fault_counter_reset);
+        assert_eq!(opts.adc_resolution, AdcResolution::Bit8);
         assert_eq!(opts.to_raw(), raw);
     }
 

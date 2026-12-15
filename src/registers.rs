@@ -516,11 +516,10 @@ pub enum MarginMode {
 impl MarginMode {
     pub fn from_bits(val: u8) -> Self {
         match val & 0x0F {
-            0b0000 => Self::Off,
-            0b0100 => Self::MarginLowIgnore,
-            0b0101 => Self::MarginLowAct,
-            0b1000 => Self::MarginHighIgnore,
-            0b1001 => Self::MarginHighAct,
+            0b0101 => Self::MarginLowIgnore,
+            0b0110 => Self::MarginLowAct,
+            0b1001 => Self::MarginHighIgnore,
+            0b1010 => Self::MarginHighAct,
             _ => Self::Off,
         }
     }
@@ -528,10 +527,10 @@ impl MarginMode {
     pub fn to_bits(self) -> u8 {
         match self {
             Self::Off => 0b0000,
-            Self::MarginLowIgnore => 0b0100,
-            Self::MarginLowAct => 0b0101,
-            Self::MarginHighIgnore => 0b1000,
-            Self::MarginHighAct => 0b1001,
+            Self::MarginLowIgnore => 0b0101,
+            Self::MarginLowAct => 0b0110,
+            Self::MarginHighIgnore => 0b1001,
+            Self::MarginHighAct => 0b1010,
         }
     }
 }
@@ -609,7 +608,14 @@ mod tests {
         let op = Operation::from_raw(raw);
         assert!(!op.on);
         assert!(!op.soft_off);
+        assert_eq!(op.margin, MarginMode::Off);
         assert_eq!(op.to_raw(), raw);
+        let op = Operation::from_raw(0x80).with_margin(MarginMode::MarginHighAct);
+        assert_eq!(op.to_raw(), 0xA8);
+        assert_eq!(
+            Operation::from_raw(0x94).margin,
+            MarginMode::MarginLowIgnore
+        );
     }
 
     #[test]

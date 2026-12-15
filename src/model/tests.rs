@@ -764,8 +764,8 @@ fn stacked_overcurrent_limits_are_shared() {
 mod driver {
     use super::*;
     use crate::{
-        CompensationConfig, OnOffConfig, Operation, PhaseCount, PowerStageConfig, StackConfig,
-        TelemetryPriority, Tps546 as Driver, Vdd5Voltage,
+        CompensationConfig, MarginMode, OnOffConfig, Operation, PhaseCount, PowerStageConfig,
+        StackConfig, TelemetryPriority, Tps546 as Driver, Vdd5Voltage,
     };
     use embassy_futures::block_on;
     use pmbus_adapter::PmbusAdaptor;
@@ -906,6 +906,30 @@ mod driver {
             tps.set_compensation_config(compensation).await.unwrap();
             assert_eq!(tps.get_compensation_config().await.unwrap(), compensation);
         });
+        assert_eq!(shared.cml(), 0);
+    }
+
+    #[test]
+    fn driver_sets_the_margins() {
+        let (shared, mut tps) = setup();
+        shared.advance(3 * NS_PER_MS);
+        let on = Operation::from_raw(0x80);
+        block_on(async {
+            tps.set_operation(on.with_margin(MarginMode::MarginHighAct))
+                .await
+                .unwrap();
+            let operation = tps.get_operation().await.unwrap();
+            assert_eq!(operation.margin, MarginMode::MarginHighAct);
+        });
+        shared.advance(NS_PER_MS);
+        assert_volts(shared.0.lock().unwrap().output_voltage(), 0.8414);
+        block_on(async {
+            tps.set_operation(on.with_margin(MarginMode::MarginLowIgnore))
+                .await
+                .unwrap();
+        });
+        shared.advance(NS_PER_MS);
+        assert_volts(shared.0.lock().unwrap().output_voltage(), 0.7601);
         assert_eq!(shared.cml(), 0);
     }
 

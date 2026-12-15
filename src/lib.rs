@@ -1,5 +1,7 @@
 #![no_std]
 
+#[cfg(feature = "model")]
+pub mod model;
 pub mod registers;
 
 use embedded_hal_async::i2c::I2c;

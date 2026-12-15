@@ -19,6 +19,11 @@ converter, built on top of
   NVM checksum, fault simulation, and more.
 - **`no_std` compatible** — zero heap allocations, suitable for bare-metal and
   RTOS targets.
+- **Device model** — with the `model` feature, `model::Tps546` is the
+  TPS546D24A as an I2C target (`i2c-target`'s `I2cTarget`) for emulators and
+  tests: its PMBus on `pmbus-adapter`'s model, its user store and pins, the
+  output's start, stop and transitions, the faults and their responses,
+  SMBALERT#, PGOOD and the telemetry.
 
 ## Usage
 

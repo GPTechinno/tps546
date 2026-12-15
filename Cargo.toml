@@ -15,4 +15,18 @@ categories = ["embedded", "no-std", "hardware-support"]
 bitflags = "2"
 embedded-hal-async = "1.0"
 heapless = "0.8"
-pmbus-adapter = "0.1"
+i2c-target = { version = "0.1", optional = true }
+pmbus-adapter = "0.1.1"
+
+[features]
+# A model of the device for emulators and tests.
+model = ["dep:i2c-target", "pmbus-adapter/model"]
+
+[dev-dependencies]
+embassy-futures = "0.1"
+embedded-hal = "1.0"
+i2c-target = { version = "0.1", features = ["embedded-hal", "embedded-hal-async"] }
+smbus-adapter = "0.1.1"
+
+[package.metadata.docs.rs]
+features = ["model"]

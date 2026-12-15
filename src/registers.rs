@@ -42,13 +42,13 @@ pub struct TelemetryChannel {
 impl TelemetryChannel {
     pub fn from_raw(val: u8) -> Self {
         Self {
-            priority: TelemetryPriority::from_bits(val & 0x03),
-            averaging: (val >> 2) & 0x07,
+            priority: TelemetryPriority::from_bits(val >> 6),
+            averaging: val & 0x07,
         }
     }
 
     pub fn to_raw(self) -> u8 {
-        (self.averaging & 0x07) << 2 | self.priority.to_bits()
+        self.priority.to_bits() << 6 | (self.averaging & 0x07)
     }
 }
 
@@ -62,7 +62,7 @@ pub struct TelemetryConfig {
 
 impl TelemetryConfig {
     pub fn from_bytes(data: [u8; 6]) -> Self {
-        // data[0] = block length (should be 4), data[1..5] = channel bytes
+        // Output voltage, output current, temperature, input voltage; then 03h and 00h.
         Self {
             vout: TelemetryChannel::from_raw(data[0]),
             iout: TelemetryChannel::from_raw(data[1]),
@@ -77,8 +77,8 @@ impl TelemetryConfig {
             self.iout.to_raw(),
             self.temp.to_raw(),
             self.vin.to_raw(),
-            0,
-            0,
+            0x03,
+            0x00,
         ]
     }
 }
@@ -717,8 +717,11 @@ mod tests {
 
     #[test]
     fn telemetry_config_round_trip() {
-        let data = [0x03, 0x03, 0x03, 0x03, 0x00, 0x00];
+        let data = [0x03, 0x03, 0x03, 0xC3, 0x03, 0x00];
         let cfg = TelemetryConfig::from_bytes(data);
+        assert_eq!(cfg.vout.priority, TelemetryPriority::A);
+        assert_eq!(cfg.vout.averaging, 3);
+        assert_eq!(cfg.vin.priority, TelemetryPriority::Disabled);
         assert_eq!(cfg.to_bytes(), data);
     }
 }

@@ -765,7 +765,7 @@ mod driver {
     use super::*;
     use crate::{
         CompensationConfig, OnOffConfig, Operation, PhaseCount, PowerStageConfig, StackConfig,
-        Tps546 as Driver, Vdd5Voltage,
+        TelemetryPriority, Tps546 as Driver, Vdd5Voltage,
     };
     use embassy_futures::block_on;
     use pmbus_adapter::PmbusAdaptor;
@@ -905,6 +905,23 @@ mod driver {
             let compensation = CompensationConfig::from_bytes([0x21, 0x17, 0xC1, 0x1C, 0x05]);
             tps.set_compensation_config(compensation).await.unwrap();
             assert_eq!(tps.get_compensation_config().await.unwrap(), compensation);
+        });
+        assert_eq!(shared.cml(), 0);
+    }
+
+    #[test]
+    fn driver_sets_the_telemetry() {
+        let (shared, mut tps) = setup();
+        block_on(async {
+            let mut config = tps.get_telemetry_config().await.unwrap();
+            assert_eq!(config.vout.priority, TelemetryPriority::A);
+            assert_eq!(config.vout.averaging, 3);
+            assert_eq!(config.temp.priority, TelemetryPriority::A);
+            config.vin.priority = TelemetryPriority::Disabled;
+            config.iout.averaging = 5;
+            tps.set_telemetry_config(config).await.unwrap();
+            assert_eq!(tps.get_telemetry_config().await.unwrap(), config);
+            assert_eq!(tps.read_vin().await.unwrap(), 0.0);
         });
         assert_eq!(shared.cml(), 0);
     }

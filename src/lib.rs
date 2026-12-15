@@ -655,14 +655,12 @@ impl<BUS: I2c + 'static> Tps546<BUS> {
     // MFR-specific commands
     // -----------------------------------------------------------------------
 
-    /// A block's data, without its byte count, which `raw_block_read` gives first.
+    /// A block's data, its first `N` bytes, zeros past its end.
     async fn read_block<const N: usize>(&mut self, cmd: u8) -> Result<[u8; N], BUS::Error> {
         let data = self.pmbus.raw_block_read(self.addr, cmd).await?;
         let mut buf = [0u8; N];
-        if let Some((&count, data)) = data.split_first() {
-            let len = usize::from(count).min(data.len()).min(N);
-            buf[..len].copy_from_slice(&data[..len]);
-        }
+        let len = data.len().min(N);
+        buf[..len].copy_from_slice(&data[..len]);
         Ok(buf)
     }
 

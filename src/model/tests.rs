@@ -901,6 +901,8 @@ mod driver {
             assert_eq!(status.other, FIRST_TO_ALERT);
             assert_eq!(status.vout, 0);
             assert_eq!(tps.get_fusion_id1().await.unwrap(), *b"TILOCK");
+            let id = tps.get_ic_device_id().await.unwrap();
+            assert_eq!(id.as_slice(), [0x54, 0x49, 0x54, 0x6D, 0x24, 0x41]);
             let compensation = tps.get_compensation_config().await.unwrap();
             assert_eq!(compensation.to_bytes(), COMPENSATION_DEFAULT);
             let compensation = CompensationConfig::from_bytes([0x21, 0x17, 0xC1, 0x1C, 0x05]);

@@ -818,12 +818,9 @@ impl<BUS: I2c + 'static> Tps546<BUS> {
             .await
     }
 
-    // PowerStageConfig (B5h, byte)
+    // PowerStageConfig (B5h, block 1B)
     pub async fn get_power_stage_config(&mut self) -> Result<PowerStageConfig, BUS::Error> {
-        let raw = self
-            .pmbus
-            .raw_read_byte(self.addr, CMD_POWER_STAGE_CONFIG)
-            .await?;
+        let [raw] = self.read_block(CMD_POWER_STAGE_CONFIG).await?;
         Ok(PowerStageConfig::from_raw(raw))
     }
 
@@ -832,7 +829,7 @@ impl<BUS: I2c + 'static> Tps546<BUS> {
         cfg: PowerStageConfig,
     ) -> Result<(), BUS::Error> {
         self.pmbus
-            .raw_write_byte(self.addr, CMD_POWER_STAGE_CONFIG, cfg.to_raw())
+            .raw_block_write(self.addr, CMD_POWER_STAGE_CONFIG, &[cfg.to_raw()])
             .await
     }
 }

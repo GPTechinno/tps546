@@ -764,7 +764,8 @@ fn stacked_overcurrent_limits_are_shared() {
 mod driver {
     use super::*;
     use crate::{
-        CompensationConfig, OnOffConfig, Operation, PhaseCount, StackConfig, Tps546 as Driver,
+        CompensationConfig, OnOffConfig, Operation, PhaseCount, PowerStageConfig, StackConfig,
+        Tps546 as Driver, Vdd5Voltage,
     };
     use embassy_futures::block_on;
     use pmbus_adapter::PmbusAdaptor;
@@ -906,6 +907,28 @@ mod driver {
             assert_eq!(tps.get_compensation_config().await.unwrap(), compensation);
         });
         assert_eq!(shared.cml(), 0);
+    }
+
+    #[test]
+    fn driver_sets_the_power_stage() {
+        let (shared, mut tps) = setup();
+        block_on(async {
+            let stage = tps.get_power_stage_config().await.unwrap();
+            assert_eq!(stage.vdd5, Vdd5Voltage::V4_7);
+            tps.set_power_stage_config(PowerStageConfig {
+                vdd5: Vdd5Voltage::V5_1,
+            })
+            .await
+            .unwrap();
+            let stage = tps.get_power_stage_config().await.unwrap();
+            assert_eq!(stage.vdd5, Vdd5Voltage::V5_1);
+        });
+        assert_eq!(shared.cml(), 0);
+        let mut bus = Controller::new(ADDRESS, shared);
+        let mut bytes = [0; 2];
+        bus.write_read(ADDRESS, &[POWER_STAGE_CONFIG], &mut bytes)
+            .unwrap();
+        assert_eq!(bytes, [1, 0x90]);
     }
 
     #[test]

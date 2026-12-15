@@ -423,7 +423,7 @@ impl SimulateFaults {
 }
 
 // ---------------------------------------------------------------------------
-// PowerStageConfig (B5h, byte)
+// PowerStageConfig (B5h, 1-byte block)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -441,28 +441,27 @@ pub enum Vdd5Voltage {
 impl Vdd5Voltage {
     pub fn from_bits(val: u8) -> Self {
         match val {
-            0 => Self::V3_9,
-            1 => Self::V4_1,
-            2 => Self::V4_3,
-            3 => Self::V4_5,
-            4 => Self::V4_7,
-            5 => Self::V4_9,
-            6 => Self::V5_1,
-            7 => Self::V5_3,
+            3 => Self::V3_9,
+            4 => Self::V4_1,
+            5 => Self::V4_3,
+            6 => Self::V4_5,
+            7 => Self::V4_7,
+            8 => Self::V4_9,
+            9 => Self::V5_1,
             _ => Self::V5_3,
         }
     }
 
     pub fn to_bits(self) -> u8 {
         match self {
-            Self::V3_9 => 0,
-            Self::V4_1 => 1,
-            Self::V4_3 => 2,
-            Self::V4_5 => 3,
-            Self::V4_7 => 4,
-            Self::V4_9 => 5,
-            Self::V5_1 => 6,
-            Self::V5_3 => 7,
+            Self::V3_9 => 3,
+            Self::V4_1 => 4,
+            Self::V4_3 => 5,
+            Self::V4_5 => 6,
+            Self::V4_7 => 7,
+            Self::V4_9 => 8,
+            Self::V5_1 => 9,
+            Self::V5_3 => 10,
         }
     }
 }
@@ -668,8 +667,12 @@ mod tests {
     fn power_stage_config_round_trip() {
         let raw = 0x70u8;
         let cfg = PowerStageConfig::from_raw(raw);
-        assert_eq!(cfg.vdd5 as u8, Vdd5Voltage::V5_3 as u8);
+        assert_eq!(cfg.vdd5, Vdd5Voltage::V4_7);
         assert_eq!(cfg.to_raw(), raw);
+        let cfg = PowerStageConfig {
+            vdd5: Vdd5Voltage::V5_3,
+        };
+        assert_eq!(cfg.to_raw(), 0xA0);
     }
 
     #[test]
